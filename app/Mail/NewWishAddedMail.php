@@ -20,7 +20,8 @@ class NewWishAddedMail extends Mailable
     public function __construct(
         public WishlistItem $wishItem,
         public User $author
-    ) {}
+    ) {
+    }
 
     /**
      * Get the message envelope.
@@ -28,7 +29,7 @@ class NewWishAddedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '🎁 ¡'.$this->author->name.' agregó un nuevo deseo para Navidad! ✨',
+            subject: '🎁 ¡' . $this->author->name . ' agregó un nuevo deseo para Navidad! ✨',
         );
     }
 

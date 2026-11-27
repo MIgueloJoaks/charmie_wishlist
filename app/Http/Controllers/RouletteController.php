@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\WishlistItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +14,7 @@ class RouletteController extends Controller
      */
     public function index(Request $request): View
     {
-        /** @var User $currentUser */
+        /** @var \App\Models\User $currentUser */
         $currentUser = Auth::user();
         $partner = $currentUser->partner();
 
