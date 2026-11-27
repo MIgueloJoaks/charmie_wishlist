@@ -91,12 +91,42 @@
             @endif
         </div>
         @else
+        <!-- Barra de Búsqueda y Filtros Reactivos -->
+        <div class="bg-white/80 backdrop-blur-md p-3.5 sm:p-4 rounded-2xl border border-rose-100 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="relative flex-1">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 text-sm">🔍</span>
+                <input type="text" x-model="searchQuery" placeholder="Buscar regalo o tienda..." 
+                       class="w-full pl-9 pr-8 py-2 rounded-xl border border-stone-200 text-xs sm:text-sm focus:border-rose-500 focus:outline-hidden bg-white/90">
+                <button type="button" x-show="searchQuery" @click="searchQuery = ''" class="absolute inset-y-0 right-0 pr-3 flex items-center text-stone-400 hover:text-stone-600 text-xs cursor-pointer">✕</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs shrink-0">
+                <span class="text-stone-400 text-[11px] font-semibold mr-1">Prioridad:</span>
+                <button type="button" @click="filterPriority = 'all'" 
+                        :class="filterPriority === 'all' ? 'bg-rose-500 text-white font-bold' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'"
+                        class="px-3 py-1.5 rounded-xl transition cursor-pointer">
+                    Todas
+                </button>
+                <button type="button" @click="filterPriority = 'high'" 
+                        :class="filterPriority === 'high' ? 'bg-rose-500 text-white font-bold' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'"
+                        class="px-2.5 py-1.5 rounded-xl transition cursor-pointer">
+                    ❤️❤️❤️ Alta
+                </button>
+                <button type="button" @click="filterPriority = 'medium'" 
+                        :class="filterPriority === 'medium' ? 'bg-amber-400 text-stone-900 font-bold' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'"
+                        class="px-2.5 py-1.5 rounded-xl transition cursor-pointer">
+                    ⭐⭐ Media
+                </button>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             @foreach ($items as $item)
             @php
                 $isReservedByMe = $isPartnerView && $item->isReservedBy($currentUser);
             @endphp
-            <div class="relative bg-white rounded-3xl border overflow-hidden transition-all duration-300 flex flex-col group {{ $isReservedByMe ? 'border-emerald-300 ring-2 ring-emerald-200 shadow-md shadow-emerald-50' : 'border-rose-100/80 hover:shadow-xl hover:shadow-rose-100/50 sm:hover:-translate-y-1' }}">
+            <div x-show="matchesFilter(@js(strtolower($item->title)), @js(strtolower($item->store_name ?? '')), '{{ $item->priority }}')"
+                 class="relative bg-white rounded-3xl border overflow-hidden transition-all duration-300 flex flex-col group {{ $isReservedByMe ? 'border-emerald-300 ring-2 ring-emerald-200 shadow-md shadow-emerald-50' : 'border-rose-100/80 hover:shadow-xl hover:shadow-rose-100/50 sm:hover:-translate-y-1' }}">
                 
                 <!-- Cinta de Estado Secreto (solo visible para quien lo apartó) -->
                 @if ($isReservedByMe)
@@ -432,6 +462,14 @@
                 showEditModal: false,
                 scraping: false,
                 editActionUrl: '',
+                searchQuery: '',
+                filterPriority: 'all',
+                matchesFilter(title, store, priority) {
+                    const q = this.searchQuery.toLowerCase().trim();
+                    const matchesSearch = !q || title.includes(q) || (store && store.includes(q));
+                    const matchesPriority = this.filterPriority === 'all' || this.filterPriority === priority;
+                    return matchesSearch && matchesPriority;
+                },
                 form: {
                     product_url: '',
                     title: '',

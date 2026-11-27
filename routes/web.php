@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RouletteController;
 use App\Http\Controllers\ScraperController;
 use App\Http\Controllers\WishlistController;
@@ -17,7 +18,7 @@ Route::post('/quick-login/{user}', [AuthController::class, 'quickLogin'])->name(
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Rutas protegidas para la pareja
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::get('/', function () {
         return redirect()->route('wishlist.index');
     });
@@ -40,6 +41,10 @@ Route::middleware('auth')->group(function () {
     // Notificaciones In-App
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
+
+    // Gestión de Perfil
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::put('/profile/email', [ProfileController::class, 'updateEmail'])->name('profile.email');
 
     // Previsualizar el diseño del correo navideño en el navegador
     Route::get('/preview-mail', function () {

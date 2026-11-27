@@ -8,6 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Charmie Wishlist">
+    <link rel="manifest" href="/manifest.json">
     
     <title>{{ $title ?? 'Charmie Wishlist' }} • Lista de Deseos Navideña 🎄</title>
 
@@ -32,7 +33,7 @@
         }
     </style>
 </head>
-<body class="min-h-full flex flex-col antialiased text-stone-800">
+<body x-data="{ openProfile: false, profileTab: 'password' }" class="min-h-full flex flex-col antialiased text-stone-800">
     <!-- Barra Superior de Navegación -->
     <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-rose-100 shadow-xs">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -151,10 +152,14 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm bg-rose-50 border border-rose-100 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full">
+                    <!-- Chip de Usuario (Abre Mi Perfil) -->
+                    <button type="button" @click="openProfile = true" 
+                            title="Toca para editar tu perfil o cambiar contraseña" 
+                            class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full transition cursor-pointer">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span class="font-bold text-rose-950">{{ auth()->user()->name }}</span>
-                    </div>
+                        <span class="text-[10px] text-rose-400">⚙️</span>
+                    </button>
 
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
@@ -248,5 +253,109 @@
     <footer class="hidden md:block mt-auto border-t border-rose-100 bg-white/70 py-6 text-center text-xs text-stone-400">
         <p>Charmie Wishlist • Hecho con amor para Navidad 🎄❤️ Yahilin & Miguel</p>
     </footer>
+
+    @auth
+    <!-- MODAL MI PERFIL (Cambiar Contraseña y Correo) -->
+    <div x-show="openProfile" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-900/60 backdrop-blur-xs">
+        <div @click.away="openProfile = false" class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-rose-100 overflow-hidden transform animate-in fade-in zoom-in-95 duration-200">
+            <!-- Header Modal -->
+            <div class="px-5 py-4 bg-linear-to-r from-rose-50 to-pink-50 border-b border-rose-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">⚙️</span>
+                    <div>
+                        <h3 class="font-serif-title font-bold text-stone-900 text-base">Mi Perfil • {{ auth()->user()->name }}</h3>
+                        <p class="text-[11px] text-stone-500">{{ auth()->user()->email }}</p>
+                    </div>
+                </div>
+                <button @click="openProfile = false" class="text-stone-400 hover:text-stone-600 text-2xl font-bold cursor-pointer">&times;</button>
+            </div>
+
+            <!-- Selector de Tabs -->
+            <div class="flex border-b border-stone-100 bg-stone-50/50 text-xs font-semibold">
+                <button type="button" @click="profileTab = 'password'" 
+                        :class="profileTab === 'password' ? 'border-b-2 border-rose-500 text-rose-600 bg-white' : 'text-stone-500 hover:text-stone-800'"
+                        class="flex-1 py-3 text-center transition cursor-pointer">
+                    🔒 Cambiar Contraseña
+                </button>
+                <button type="button" @click="profileTab = 'email'" 
+                        :class="profileTab === 'email' ? 'border-b-2 border-rose-500 text-rose-600 bg-white' : 'text-stone-500 hover:text-stone-800'"
+                        class="flex-1 py-3 text-center transition cursor-pointer">
+                    ✉️ Cambiar Correo
+                </button>
+            </div>
+
+            <div class="p-5">
+                <!-- Tab Contraseña -->
+                <div x-show="profileTab === 'password'" class="space-y-4">
+                    <form action="{{ route('profile.password') }}" method="POST" class="space-y-3.5">
+                        @csrf
+                        @method('PUT')
+
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Contraseña Actual *</label>
+                            <input type="password" name="current_password" required placeholder="••••••••" 
+                                   class="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm focus:border-rose-500 focus:outline-hidden">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Nueva Contraseña * (mínimo 6 caracteres)</label>
+                            <input type="password" name="new_password" required placeholder="••••••••" 
+                                   class="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm focus:border-rose-500 focus:outline-hidden">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Confirmar Nueva Contraseña *</label>
+                            <input type="password" name="new_password_confirmation" required placeholder="••••••••" 
+                                   class="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm focus:border-rose-500 focus:outline-hidden">
+                        </div>
+
+                        <div class="pt-2 flex justify-end gap-2">
+                            <button type="button" @click="openProfile = false" class="px-4 py-2 rounded-xl text-xs font-semibold text-stone-500 hover:bg-stone-100 transition cursor-pointer">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-linear-to-r from-rose-500 to-pink-600 text-white font-bold text-xs shadow-md shadow-rose-200 hover:from-rose-600 hover:to-pink-700 transition cursor-pointer">
+                                Guardar Contraseña 🔒
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Tab Correo -->
+                <div x-show="profileTab === 'email'" class="space-y-4">
+                    <form action="{{ route('profile.email') }}" method="POST" class="space-y-3.5">
+                        @csrf
+                        @method('PUT')
+
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">Tu Correo Electrónico Personal *</label>
+                            <input type="email" name="email" value="{{ auth()->user()->email }}" required 
+                                   class="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs sm:text-sm focus:border-rose-500 focus:outline-hidden">
+                            <p class="text-[11px] text-stone-400 mt-1">Puedes colocar tu cuenta de Gmail o Hotmail personal.</p>
+                        </div>
+
+                        <div class="pt-2 flex justify-end gap-2">
+                            <button type="button" @click="openProfile = false" class="px-4 py-2 rounded-xl text-xs font-semibold text-stone-500 hover:bg-stone-100 transition cursor-pointer">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-linear-to-r from-rose-500 to-pink-600 text-white font-bold text-xs shadow-md shadow-rose-200 hover:from-rose-600 hover:to-pink-700 transition cursor-pointer">
+                                Actualizar Correo ✉️
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endauth
+
+    <!-- Script de Control del Botón Atrás (Previene estados obsoletos por BFCache) -->
+    <script>
+        window.addEventListener('pageshow', function (event) {
+            // Si la página se recupera de la memoria interna al pulsar el botón "Atrás", forzar recarga
+            if (event.persisted || (window.performance && window.performance.navigation && window.performance.navigation.type === 2)) {
+                window.location.reload();
+            }
+        });
+    </script>
 </body>
 </html>

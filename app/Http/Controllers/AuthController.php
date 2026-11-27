@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -27,7 +29,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Standard email/password login.
+     * Standard email/password login with Rate Limiting protection.
      */
     public function login(Request $request): RedirectResponse
     {
@@ -36,11 +38,26 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $throttleKey = Str::transliterate('login.email.'.$credentials['email'].'.'.$request->ip());
+
+        // Verificar si se ha superado el límite de intentos (5 intentos permitidos)
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors([
+                'email' => 'Demasiados intentos fallidos. Por favor espera '.$seconds.' segundos antes de intentar nuevamente.',
+            ])->onlyInput('email');
+        }
+
         if (Auth::attempt($credentials, true)) {
+            RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
 
             return redirect()->intended(route('wishlist.index'));
         }
+
+        // Registrar intento fallido con bloqueo temporal de 60 segundos
+        RateLimiter::hit($throttleKey, 60);
 
         return back()->withErrors([
             'email' => 'Las credenciales no coinciden.',
@@ -48,7 +65,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Couple login requiring password for selected user.
+     * Couple login requiring password for selected user with Rate Limiting protection.
      */
     public function quickLogin(Request $request, User $user): RedirectResponse
     {
@@ -56,11 +73,25 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $throttleKey = Str::transliterate('login.user.'.$user->id.'.'.$request->ip());
+
+        // Protección contra fuerza bruta: máximo 5 intentos por minuto
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors([
+                'password_'.$user->id => 'Demasiados intentos fallidos. Por favor espera '.$seconds.' segundos.',
+            ]);
+        }
+
         if (Auth::attempt(['email' => $user->email, 'password' => $validated['password']], true)) {
+            RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
 
             return redirect()->route('wishlist.index')->with('success', '¡Bienvenid@, '.$user->name.'! 🎄✨');
         }
+
+        RateLimiter::hit($throttleKey, 60);
 
         return back()->withErrors([
             'password_'.$user->id => 'Contraseña incorrecta para '.$user->name.'.',

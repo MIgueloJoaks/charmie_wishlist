@@ -160,4 +160,43 @@ class WishlistFeatureTest extends TestCase
         $response->assertOk();
         $response->assertSee('La Ruleta Mágica de Deseos');
     }
+
+    public function test_prevent_back_history_headers_are_applied(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('wishlist.index'));
+
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-cache', (string) $response->headers->get('Cache-Control'));
+        $response->assertHeader('Pragma', 'no-cache');
+    }
+
+    public function test_user_can_update_password(): void
+    {
+        $user = User::factory()->create([
+            'password' => Hash::make('password_antiguo'),
+        ]);
+
+        $response = $this->actingAs($user)->put(route('profile.password'), [
+            'current_password' => 'password_antiguo',
+            'new_password' => 'nuevo_password_123',
+            'new_password_confirmation' => 'nuevo_password_123',
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertTrue(Hash::check('nuevo_password_123', $user->fresh()->password));
+    }
+
+    public function test_user_can_update_email(): void
+    {
+        $user = User::factory()->create(['email' => 'viejo@charmie.app']);
+
+        $response = $this->actingAs($user)->put(route('profile.email'), [
+            'email' => 'nuevo@gmail.com',
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertEquals('nuevo@gmail.com', $user->fresh()->email);
+    }
 }
