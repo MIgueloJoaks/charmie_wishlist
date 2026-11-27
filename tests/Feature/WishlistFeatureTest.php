@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\WishlistItem;
+use App\Notifications\NewWishNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class WishlistFeatureTest extends TestCase
@@ -82,7 +82,7 @@ class WishlistFeatureTest extends TestCase
         // Verificar que Miguel recibió la notificación in-app en base de datos
         $this->assertDatabaseHas('notifications', [
             'notifiable_id' => $miguel->id,
-            'type' => \App\Notifications\NewWishNotification::class,
+            'type' => NewWishNotification::class,
         ]);
     }
 
@@ -92,7 +92,7 @@ class WishlistFeatureTest extends TestCase
         $yahilin = User::factory()->create(['name' => 'Yahilin']);
 
         $wish = WishlistItem::factory()->create(['user_id' => $yahilin->id, 'title' => 'Bolso']);
-        $miguel->notify(new \App\Notifications\NewWishNotification($wish, $yahilin));
+        $miguel->notify(new NewWishNotification($wish, $yahilin));
 
         $this->assertEquals(1, $miguel->unreadNotifications()->count());
 

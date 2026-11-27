@@ -59,11 +59,11 @@ class AuthController extends Controller
         if (Auth::attempt(['email' => $user->email, 'password' => $validated['password']], true)) {
             $request->session()->regenerate();
 
-            return redirect()->route('wishlist.index')->with('success', '¡Bienvenid@, ' . $user->name . '! 🎄✨');
+            return redirect()->route('wishlist.index')->with('success', '¡Bienvenid@, '.$user->name.'! 🎄✨');
         }
 
         return back()->withErrors([
-            'password_' . $user->id => 'Contraseña incorrecta para ' . $user->name . '.',
+            'password_'.$user->id => 'Contraseña incorrecta para '.$user->name.'.',
         ]);
     }
 
