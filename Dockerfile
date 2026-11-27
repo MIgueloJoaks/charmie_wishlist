@@ -43,14 +43,30 @@ COPY --from=frontend /app/public/build ./public/build
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Permisos para storage y SQLite
-RUN mkdir -p database storage/framework/{sessions,views,cache} storage/logs bootstrap/cache \
+RUN mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache \
     && touch database/database.sqlite \
     && chown -R www-data:www-data storage bootstrap/cache database \
     && chmod -R 775 storage bootstrap/cache database
 
-# Entrypoint script
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+# Crear el entrypoint directamente dentro de Linux para evitar problemas de formato Windows (BOM/CRLF)
+RUN printf '#!/bin/sh\n\
+set -e\n\
+mkdir -p /app/database /app/storage/framework/sessions /app/storage/framework/views /app/storage/framework/cache /app/storage/logs /app/bootstrap/cache\n\
+if [ ! -f /app/database/database.sqlite ]; then\n\
+    touch /app/database/database.sqlite\n\
+fi\n\
+chown -R www-data:www-data /app/database /app/storage /app/bootstrap/cache\n\
+chmod -R 775 /app/database /app/storage /app/bootstrap/cache\n\
+if [ -n "$PORT" ]; then\n\
+    sed -i "s/listen 10000;/listen $PORT;/g" /etc/nginx/nginx.conf\n\
+fi\n\
+php artisan migrate --force --no-interaction\n\
+php artisan db:seed --force --no-interaction\n\
+php artisan config:cache\n\
+php artisan route:cache\n\
+php artisan view:cache\n\
+exec "$@"\n' > /usr/local/bin/docker-entrypoint.sh \
+    && chmod +x /usr/local/bin/docker-entrypoint.sh
 
 ENV APP_ENV=production
 ENV APP_DEBUG=false
@@ -59,5 +75,5 @@ ENV DB_DATABASE=/app/database/database.sqlite
 
 EXPOSE 80 10000
 
-ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/docker-entrypoint.sh"]
 CMD ["supervisord", "-c", "/etc/supervisord.conf"]
