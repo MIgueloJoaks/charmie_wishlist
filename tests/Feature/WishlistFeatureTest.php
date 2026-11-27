@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Models\WishlistItem;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class WishlistFeatureTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guests_are_redirected_to_login(): void
+    {
+        $response = $this->get('/wishlist');
+
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_quick_login_requires_password_and_authenticates(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Yahilin',
+            'email' => 'yahilin@charmie.app',
+            'password' => Hash::make('yahi123'),
+        ]);
+
+        // Sin contraseña falla validación
+        $failResponse = $this->post(route('login.quick', $user), []);
+        $failResponse->assertSessionHasErrors(['password']);
+
+        // Con contraseña incorrecta
+        $wrongResponse = $this->post(route('login.quick', $user), ['password' => 'wrongpass']);
+        $wrongResponse->assertSessionHasErrors(['password_'.$user->id]);
+
+        // Con contraseña correcta autentica y redirige
+        $response = $this->post(route('login.quick', $user), ['password' => 'yahi123']);
+        $response->assertRedirect(route('wishlist.index'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_authenticated_user_can_view_own_wishlist(): void
+    {
+        $user = User::factory()->create(['name' => 'Miguel']);
+        WishlistItem::factory()->create([
+            'user_id' => $user->id,
+            'title' => 'Cámara Retro',
+            'product_url' => 'https://amazon.com/camera',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('wishlist.index', ['view' => 'mine']));
+
+        $response->assertOk();
+        $response->assertSee('Cámara Retro');
+    }
+
+    public function test_user_can_create_a_wishlist_item_and_notify_partner(): void
+    {
+        $miguel = User::factory()->create(['name' => 'Miguel', 'email' => 'miguel@charmie.app']);
+        $yahilin = User::factory()->create(['name' => 'Yahilin', 'email' => 'yahilin@charmie.app']);
+
+        $response = $this->actingAs($yahilin)->post(route('wishlist.store'), [
+            'title' => 'Perfume Jazmín',
+            'product_url' => 'https://sephora.com/perfume',
+            'store_name' => 'Sephora',
+            'estimated_price' => 250000,
+            'currency' => 'COP',
+            'priority' => 'high',
+            'notes' => 'Talla 100ml',
+        ]);
+
+        $response->assertRedirect(route('wishlist.index', ['view' => 'mine']));
+        $this->assertDatabaseHas('wishlist_items', [
+            'user_id' => $yahilin->id,
+            'title' => 'Perfume Jazmín',
+            'priority' => 'high',
+        ]);
+
+        // Verificar que Miguel recibió la notificación in-app en base de datos
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $miguel->id,
+            'type' => \App\Notifications\NewWishNotification::class,
+        ]);
+    }
+
+    public function test_notifications_can_be_marked_as_read(): void
+    {
+        $miguel = User::factory()->create(['name' => 'Miguel']);
+        $yahilin = User::factory()->create(['name' => 'Yahilin']);
+
+        $wish = WishlistItem::factory()->create(['user_id' => $yahilin->id, 'title' => 'Bolso']);
+        $miguel->notify(new \App\Notifications\NewWishNotification($wish, $yahilin));
+
+        $this->assertEquals(1, $miguel->unreadNotifications()->count());
+
+        // Marcar todas como leídas
+        $response = $this->actingAs($miguel)->post(route('notifications.readAll'));
+        $response->assertSessionHas('info');
+        $this->assertEquals(0, $miguel->fresh()->unreadNotifications()->count());
+    }
+
+    public function test_anti_spoiler_mode_secret_reservation(): void
+    {
+        $yahilin = User::factory()->create(['name' => 'Yahilin']);
+        $miguel = User::factory()->create(['name' => 'Miguel']);
+
+        $wish = WishlistItem::factory()->create([
+            'user_id' => $yahilin->id,
+            'title' => 'Bolso Soñado',
+            'product_url' => 'https://zara.com/bolso',
+            'reserved_by_id' => null,
+        ]);
+
+        // Miguel aparta en secreto el deseo de Yahilin
+        $response = $this->actingAs($miguel)->post(route('wishlist.reserve', $wish));
+
+        $response->assertSessionHas('success');
+        $this->assertDatabaseHas('wishlist_items', [
+            'id' => $wish->id,
+            'reserved_by_id' => $miguel->id,
+        ]);
+
+        // Miguel puede desmarcarlo
+        $response = $this->actingAs($miguel)->post(route('wishlist.reserve', $wish));
+        $response->assertSessionHas('info');
+        $this->assertDatabaseHas('wishlist_items', [
+            'id' => $wish->id,
+            'reserved_by_id' => null,
+        ]);
+    }
+
+    public function test_user_cannot_reserve_own_wishlist_item(): void
+    {
+        $yahilin = User::factory()->create(['name' => 'Yahilin']);
+        $wish = WishlistItem::factory()->create([
+            'user_id' => $yahilin->id,
+            'title' => 'Mi propio deseo',
+            'product_url' => 'https://test.com',
+        ]);
+
+        $response = $this->actingAs($yahilin)->post(route('wishlist.reserve', $wish));
+
+        $response->assertStatus(403);
+    }
+
+    public function test_roulette_page_renders_successfully(): void
+    {
+        $yahilin = User::factory()->create(['name' => 'Yahilin']);
+        $miguel = User::factory()->create(['name' => 'Miguel']);
+
+        WishlistItem::factory()->count(3)->create([
+            'user_id' => $yahilin->id,
+        ]);
+
+        $response = $this->actingAs($miguel)->get(route('roulette.index'));
+
+        $response->assertOk();
+        $response->assertSee('La Ruleta Mágica de Deseos');
+    }
+}
