@@ -11,7 +11,7 @@ FROM php:8.4-fpm-alpine
 
 WORKDIR /app
 
-# Instalar Nginx, Supervisor, SQLite y utilidades del sistema
+# Instalar Nginx, Supervisor, SQLite, PostgreSQL y utilidades del sistema
 RUN apk add --no-cache \
     nginx \
     supervisor \
@@ -20,8 +20,11 @@ RUN apk add --no-cache \
     unzip \
     sqlite \
     sqlite-dev \
+    postgresql-dev \
     && docker-php-ext-install \
     pdo_sqlite \
+    pdo_pgsql \
+    pgsql \
     bcmath \
     pcntl \
     opcache
