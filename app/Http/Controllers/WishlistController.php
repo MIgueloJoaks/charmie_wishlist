@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreWishItemRequest;
+use App\Http\Requests\UpdateWishItemRequest;
 use App\Models\User;
 use App\Models\WishlistItem;
 use App\Notifications\NewWishNotification;
@@ -57,21 +59,12 @@ class WishlistController extends Controller
     /**
      * Store a new wishlist item for the logged in user.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreWishItemRequest $request): RedirectResponse
     {
         /** @var User $currentUser */
         $currentUser = Auth::user();
 
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'product_url' => ['required', 'url', 'max:2000'],
-            'store_name' => ['nullable', 'string', 'max:100'],
-            'image_url' => ['nullable', 'url', 'max:2000'],
-            'estimated_price' => ['nullable', 'numeric', 'min:0'],
-            'currency' => ['nullable', 'string', 'max:10'],
-            'priority' => ['required', 'in:high,medium,low'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         $item = $currentUser->wishlistItems()->create([
             'title' => $validated['title'],
@@ -97,27 +90,9 @@ class WishlistController extends Controller
     /**
      * Update an existing wishlist item.
      */
-    public function update(Request $request, WishlistItem $item): RedirectResponse
+    public function update(UpdateWishItemRequest $request, WishlistItem $item): RedirectResponse
     {
-        /** @var User $currentUser */
-        $currentUser = Auth::user();
-
-        if ($item->user_id !== $currentUser->id) {
-            abort(403, 'No tienes permiso para modificar este regalo.');
-        }
-
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'product_url' => ['required', 'url', 'max:2000'],
-            'store_name' => ['nullable', 'string', 'max:100'],
-            'image_url' => ['nullable', 'url', 'max:2000'],
-            'estimated_price' => ['nullable', 'numeric', 'min:0'],
-            'currency' => ['nullable', 'string', 'max:10'],
-            'priority' => ['required', 'in:high,medium,low'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        $item->update($validated);
+        $item->update($request->validated());
 
         return back()->with('success', '¡Deseo actualizado correctamente! ✨');
     }

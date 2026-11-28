@@ -49,7 +49,7 @@ class RouletteController extends Controller
                 'image_url' => $item->image_url,
                 'estimated_price' => $item->estimated_price ? number_format($item->estimated_price, 0, ',', '.') : null,
                 'currency' => $item->currency,
-                'priority' => $item->priority,
+                'priority' => $item->priority->value,
                 'notes' => $item->notes,
                 'is_reserved' => $item->isReserved(),
             ];

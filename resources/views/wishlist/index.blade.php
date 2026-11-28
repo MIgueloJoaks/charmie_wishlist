@@ -63,7 +63,7 @@
             @else
             <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-rose-100 shadow-xs">
                 <span class="text-[11px] sm:text-xs text-stone-400 font-medium">Prioridad Alta</span>
-                <p class="text-xl sm:text-2xl font-bold text-rose-500 mt-0.5">{{ $items->where('priority', 'high')->count() }}</p>
+                <p class="text-xl sm:text-2xl font-bold text-rose-500 mt-0.5">{{ $items->where('priority', \App\Enums\Priority::High)->count() }}</p>
             </div>
             <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-rose-100 shadow-xs">
                 <span class="text-[11px] sm:text-xs text-stone-400 font-medium">Estado</span>
@@ -125,7 +125,7 @@
             @php
                 $isReservedByMe = $isPartnerView && $item->isReservedBy($currentUser);
             @endphp
-            <div x-show="matchesFilter(@js(strtolower($item->title)), @js(strtolower($item->store_name ?? '')), '{{ $item->priority }}')"
+            <div x-show="matchesFilter(@js(strtolower($item->title)), @js(strtolower($item->store_name ?? '')), '{{ $item->priority->value }}')"
                  class="relative bg-white rounded-3xl border overflow-hidden transition-all duration-300 flex flex-col group {{ $isReservedByMe ? 'border-emerald-300 ring-2 ring-emerald-200 shadow-md shadow-emerald-50' : 'border-rose-100/80 hover:shadow-xl hover:shadow-rose-100/50 sm:hover:-translate-y-1' }}">
                 
                 <!-- Cinta de Estado Secreto (solo visible para quien lo apartó) -->
@@ -158,19 +158,9 @@
 
                     <!-- Badge de Prioridad -->
                     <div class="absolute top-2.5 right-2.5">
-                        @if ($item->priority === 'high')
-                            <span class="bg-rose-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1">
-                                ❤️❤️❤️ ¡Me encanta!
-                            </span>
-                        @elseif ($item->priority === 'medium')
-                            <span class="bg-amber-400 text-stone-900 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1">
-                                ⭐⭐ Mucho
-                            </span>
-                        @else
-                            <span class="bg-stone-200 text-stone-700 text-[11px] font-medium px-2.5 py-1 rounded-full shadow-xs">
-                                ⭐ Opcional
-                            </span>
-                        @endif
+                        <span class="{{ $item->priority->badgeClass() }} text-[11px] font-bold px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1">
+                            {{ $item->priority->label() }}
+                        </span>
                     </div>
                 </div>
 

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Priority;
 use App\Models\User;
 use App\Models\WishlistItem;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -26,7 +27,7 @@ class WishlistItemFactory extends Factory
             'image_url' => 'https://images.unsplash.com/photo-1541643600914-78b084683601?w=600',
             'estimated_price' => fake()->randomFloat(2, 50000, 500000),
             'currency' => 'COP',
-            'priority' => fake()->randomElement(['high', 'medium', 'low']),
+            'priority' => fake()->randomElement(Priority::cases()),
             'notes' => fake()->sentence(),
             'reserved_by_id' => null,
             'reserved_at' => null,

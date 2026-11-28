@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Priority;
 use App\Models\User;
 use App\Models\WishlistItem;
 use App\Notifications\NewWishNotification;
@@ -198,5 +199,59 @@ class WishlistFeatureTest extends TestCase
 
         $response->assertSessionHas('success');
         $this->assertEquals('nuevo@gmail.com', $user->fresh()->email);
+    }
+
+    public function test_user_can_update_own_wishlist_item(): void
+    {
+        $user = User::factory()->create();
+        $item = WishlistItem::factory()->create([
+            'user_id' => $user->id,
+            'title' => 'Título Original',
+            'priority' => Priority::Low,
+        ]);
+
+        $response = $this->actingAs($user)->put(route('wishlist.update', $item), [
+            'title' => 'Título Modificado',
+            'product_url' => 'https://tienda.com/producto',
+            'priority' => 'high',
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertEquals('Título Modificado', $item->fresh()->title);
+        $this->assertEquals(Priority::High, $item->fresh()->priority);
+    }
+
+    public function test_user_cannot_update_partner_wishlist_item(): void
+    {
+        $miguel = User::factory()->create();
+        $yahilin = User::factory()->create();
+
+        $item = WishlistItem::factory()->create([
+            'user_id' => $yahilin->id,
+            'title' => 'Regalo de Yahilin',
+            'priority' => Priority::High,
+        ]);
+
+        $response = $this->actingAs($miguel)->put(route('wishlist.update', $item), [
+            'title' => 'Intento de hack',
+            'product_url' => 'https://hack.com',
+            'priority' => 'low',
+        ]);
+
+        $response->assertForbidden();
+        $this->assertEquals('Regalo de Yahilin', $item->fresh()->title);
+    }
+
+    public function test_invalid_priority_fails_validation(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('wishlist.store'), [
+            'title' => 'Test Item',
+            'product_url' => 'https://test.com',
+            'priority' => 'invalid_priority_value',
+        ]);
+
+        $response->assertSessionHasErrors(['priority']);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Priority;
 use Database\Factories\WishlistItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,6 +35,7 @@ class WishlistItem extends Model
     protected function casts(): array
     {
         return [
+            'priority' => Priority::class,
             'estimated_price' => 'decimal:2',
             'reserved_at' => 'datetime',
         ];
